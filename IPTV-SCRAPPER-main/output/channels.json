@@ -600,6 +600,12 @@
     "url": "https://interalmeria.tv/directo/live.m3u8"
   },
   {
+    "name": "Canal Luz Televisión",
+    "group": "Andalucía",
+    "logo": "https://graph.facebook.com/canalluztelevision/picture?width=200&height=200",
+    "url": "https://5f71743aa95e4.streamlock.net:1936/CanalLuz/enDirecto/playlist.m3u8"
+  },
+  {
     "name": "Almería TV",
     "group": "Andalucía",
     "logo": "https://graph.facebook.com/AlmerTV/picture?width=200&height=200",
@@ -610,6 +616,12 @@
     "group": "Andalucía",
     "logo": "https://yt3.googleusercontent.com/6SgTMpyVCJlMGBcip6gvloYy2u-BP4vY-H2paJ2zO471owJq_YcgPhUUB0tBaKIKlNUKzeRf=s200",
     "url": "https://cdnlivevlc.codev8.net/aytosanroquelive/smil:channel1.smil/playlist.m3u8"
+  },
+  {
+    "name": "Telemotril",
+    "group": "Andalucía",
+    "logo": "https://graph.facebook.com/telemotriltv/picture?width=200&height=200",
+    "url": "https://video.telemotril.com/telemotril-channel-1/index.m3u8"
   },
   {
     "name": "Torremolinos TV",
@@ -870,12 +882,6 @@
     "url": "http://217.182.77.27/live/alcarriatv-livestream.m3u8"
   },
   {
-    "name": "Imás TV",
-    "group": "Castilla-La Mancha",
-    "logo": "https://graph.facebook.com/television.imas/picture?width=200&height=200",
-    "url": "https://secure3.todostreaming.es/live/imastv-livestream.m3u8"
-  },
-  {
     "name": "Canal 4 Mancha",
     "group": "Castilla-La Mancha",
     "logo": "https://graph.facebook.com/canal4villarrobledo/picture?width=200&height=200",
@@ -1132,12 +1138,6 @@
     "group": "C. Valenciana",
     "logo": "https://graph.facebook.com/Intercomarcal.Television/picture?width=200&height=200",
     "url": "https://streamingtvi.gestec-video.com/hls/tvixa3.m3u8"
-  },
-  {
-    "name": "7 TeleValencia",
-    "group": "C. Valenciana",
-    "logo": "https://pbs.twimg.com/profile_images/1876660632478437376/rbEqYeqC_200x200.jpg",
-    "url": "https://play.cdn.enetres.net/9E9557EFCEBB43A89CEC8FBD3C500247022/028/playlist.m3u8"
   },
   {
     "name": "La 8 Mediterráneo",
@@ -2208,6 +2208,12 @@
     "url": "https://cloudvideo.servers10.com:8081/8026/tracks-v1a1/index.m3u8"
   },
   {
+    "name": "EnerGeek Radio Chile HD",
+    "group": "Musicales",
+    "logo": "https://cdn.energeek.cl/logos/EG-Radio-2025_brand.png",
+    "url": "https://cl-2.backend.energeek.cl/bkp/egradioweb/index.m3u8?token=TDTCh4nnelsES"
+  },
+  {
     "name": "EnerGeek Radio Chile SD",
     "group": "Musicales",
     "logo": "https://cdn.energeek.cl/logos/EG-Radio-2025_brand.png",
@@ -2766,12 +2772,6 @@
     "url": "https://i.mjh.nz/.r/life-nsw.m3u8"
   },
   {
-    "name": "9Rush Ⓖ",
-    "group": "Australia",
-    "logo": "https://upload.wikimedia.org/wikipedia/en/c/c2/Logo_of_9RUSH.png",
-    "url": "https://i.mjh.nz/.r/rush-nsw.m3u8"
-  },
-  {
     "name": "C31 Melbourne",
     "group": "Australia",
     "logo": "https://i.imgur.com/dXwkFei.png",
@@ -2848,18 +2848,6 @@
     "group": "Belgium",
     "logo": "https://i.imgur.com/YjKqWru.png",
     "url": "https://59959724487e3.streamlock.net/stream/live/playlist.m3u8"
-  },
-  {
-    "name": "Televizija Republike Srpske (RTRS)",
-    "group": "Bosnia and Herzegovina",
-    "logo": "https://i.imgur.com/2Sgs5gM.png",
-    "url": "https://parh.rtrs.tv/tv/live/playlist.m3u8"
-  },
-  {
-    "name": "RTRS PLUS Ⓢ",
-    "group": "Bosnia and Herzegovina",
-    "logo": "https://i.imgur.com/k06WvYl.png",
-    "url": "https://pluslive.rtrs.tv/plus/plus/playlist.m3u8"
   },
   {
     "name": "RTV HB Ⓢ",
@@ -3444,6 +3432,18 @@
     "url": "http://sb.err.ee/live/etv.m3u8"
   },
   {
+    "name": "ETV2 Ⓖ",
+    "group": "Estonia",
+    "logo": "https://i.imgur.com/fUjGHDa.png",
+    "url": "http://sb.err.ee/live/etv2.m3u8"
+  },
+  {
+    "name": "ETV+ Ⓖ",
+    "group": "Estonia",
+    "logo": "https://i.imgur.com/YAubPlU.png",
+    "url": "http://sb.err.ee/live/etvpluss.m3u8"
+  },
+  {
     "name": "Riigikogu",
     "group": "Estonia",
     "logo": "https://i.imgur.com/7uWaZLF.png",
@@ -3994,12 +3994,6 @@
     "group": "Greece",
     "logo": "https://i.imgur.com/duXHyvN.png",
     "url": "https://eco.streams.ovh:1936/syrostv1/syrostv1/playlist.m3u8"
-  },
-  {
-    "name": "RTHK TV 31",
-    "group": "Hong Kong",
-    "logo": "https://i.imgur.com/kf818kM.png",
-    "url": "https://rthktv31-live.akamaized.net/hls/live/2036818/RTHKTV31/master.m3u8"
   },
   {
     "name": "Hír TV",
@@ -4618,12 +4612,6 @@
     "group": "Italy",
     "logo": "https://i.imgur.com/aXAUyLN.png",
     "url": "https://5a1178b42cc03.streamlock.net/travel/travel/playlist.m3u8"
-  },
-  {
-    "name": "R101 TV Ⓖ",
-    "group": "Italy",
-    "logo": "https://i.imgur.com/mWeEa9T.png",
-    "url": "https://live02-seg.msr.cdn.mediaset.net/live/ch-er/er-clr.isml/index.m3u8"
   },
   {
     "name": "Deejay TV",
@@ -5430,10 +5418,10 @@
     "url": "https://stream.ets-sistemi.it:2020/hls/rete7-live/rete7-live.m3u8"
   },
   {
-    "name": "Rete 8 Sport",
+    "name": "Rete 8 Vga",
     "group": "Italy",
-    "logo": "https://i.imgur.com/uUAjWlF.png",
-    "url": "https://64b16f23efbee.streamlock.net/rete8sport/rete8sport/playlist.m3u8"
+    "logo": "https://i.imgur.com/3wF2AJX.jpg",
+    "url": "https://64b16f23efbee.streamlock.net/rete8/rete8/playlist.m3u8"
   },
   {
     "name": "Rete Biella Tv",
@@ -6474,6 +6462,12 @@
     "url": "http://45.171.108.253:8888/ATV/index.m3u8"
   },
   {
+    "name": "Exitosa (ex-Karibeña)",
+    "group": "Peru",
+    "logo": "https://i.pinimg.com/280x280_RS/11/85/b6/1185b667fe3f80d7072359d7ce7ce52d.jpg",
+    "url": "http://190.93.224.42/EXITOSA/index.m3u8"
+  },
+  {
     "name": "Belsat",
     "group": "Poland",
     "logo": "https://upload.wikimedia.org/wikipedia/commons/thumb/6/63/Belsat_%282022%29.svg/960px-Belsat_%282022%29.svg.png",
@@ -7296,10 +7290,10 @@
     "url": "https://tv-trt1.medya.trt.com.tr/master.m3u8"
   },
   {
-    "name": "TRT Çocuk",
+    "name": "TRT 2 Ⓖ",
     "group": "Turkey",
-    "logo": "https://i.imgur.com/QLFmD6d.png",
-    "url": "https://tv-trtcocuk.medya.trt.com.tr/master.m3u8"
+    "logo": "https://i.imgur.com/lNWrOE2.png",
+    "url": "https://tv-trt2.medya.trt.com.tr/master.m3u8"
   },
   {
     "name": "TRT Müzik",
@@ -7464,16 +7458,10 @@
     "url": "https://lsn.lv/bbcradio.m3u8?station=bbc_radio_one&bitrate=320000"
   },
   {
-    "name": "BBC Radio 2",
+    "name": "BBC Radio 6 Music",
     "group": "UK",
-    "logo": "https://experiencersinternational.github.io/tvsetup/tvg-ico/bbcrd2-epg.png",
-    "url": "https://lsn.lv/bbcradio.m3u8?station=bbc_radio_two&bitrate=320000"
-  },
-  {
-    "name": "BBC Radio 5 Live",
-    "group": "UK",
-    "logo": "https://experiencersinternational.github.io/tvsetup/tvg-ico/bbcrd5l-epg.png",
-    "url": "https://lsn.lv/bbcradio.m3u8?station=bbc_radio_five_live&bitrate=320000"
+    "logo": "https://experiencersinternational.github.io/tvsetup/tvg-ico/bbcrd6-epg.png",
+    "url": "https://lsn.lv/bbcradio.m3u8?station=bbc_6music&bitrate=320000"
   },
   {
     "name": "BBC Radio 1Xtra",
