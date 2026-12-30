@@ -1,0 +1,37 @@
+name: Compile IPTV Channels
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 */6 * * *"
+permissions:
+  contents: write
+concurrency:
+  group: compile-channels
+jobs:
+  build-channels:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Descomprimir el ZIP (solo la primera vez)
+        run: |
+          for z in IPTV-SCRAPPER-main*.zip; do
+            [ -f "$z" ] || continue
+            unzip -o "$z" 'IPTV-SCRAPPER-main/*'
+            rm "$z"
+          done
+      - name: Instalar y ejecutar
+        working-directory: IPTV-SCRAPPER-main
+        run: |
+          pip install .
+          python -m iptv_scraper.cli --out output
+      - name: Guardar el resultado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --staged --quiet || git commit -m "Update compiled channels"
+          git push
