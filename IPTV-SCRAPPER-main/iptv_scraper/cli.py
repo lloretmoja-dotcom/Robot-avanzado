@@ -1,178 +1,174 @@
-"""Compilador de canales: lee listas M3U, filtra, comprueba y exporta.
-
-Solo lee las listas que se le indican (por defecto, listas públicas de
-canales en abierto). No rastrea páginas ni servidores ajenos.
-Usa únicamente la biblioteca estándar de Python.
+"""Compilador global de canales TDT e IPTV en abierto.
+Descarga listas públicas de todo el mundo, elimina duplicados,
+verifica qué enlaces responden y exporta channels.m3u y channels.json.
 """
 
 import argparse
 import json
 import re
 import sys
-import threading
-import urllib.parse
+import urllib.error
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
+# Fuentes públicas globales (TDT España + Free-TV + iptv-org mundial)
 DEFAULT_SOURCES = [
+    # España (TDT en abierto)
     "https://www.tdtchannels.com/lists/tv.m3u8",
+    # Free-TV internacional
     "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8",
+    # Todo el mundo (Europa, América, Latinoamérica, Países Árabes, Asia, África)
+    "https://iptv-org.github.io/iptv/index.m3u",
 ]
-COUNTRY_SOURCE = "https://iptv-org.github.io/iptv/countries/{code}.m3u"
-USER_AGENT = "VLC/3.0.20 LibVLC/3.0.20"
-MAX_LIST_BYTES = 20 * 1024 * 1024
-PER_HOST = 8
-ADULT = re.compile(r"\b(xxx|adult|adultos|porn|nsfw)\b|\+18|18\+", re.IGNORECASE)
-ATTR = re.compile(r'([\w-]+)="([^"]*)"')
 
-_hosts = {}
-_hosts_lock = threading.Lock()
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (compatible; IPTV-Bot/2.0)",
+    "Accept": "*/*",
+}
 
 
-def read_source(source, timeout=60):
-    """Devuelve el texto de una lista (enlace http/https o archivo local)."""
-    if source.startswith(("http://", "https://")):
-        request = urllib.request.Request(source, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            data = response.read(MAX_LIST_BYTES + 1)
-    else:
-        data = Path(source).read_bytes()
-    if len(data) > MAX_LIST_BYTES:
-        raise ValueError("la lista pasa de 20 MB")
-    return data.decode("utf-8", errors="replace")
+def fetch_text(url: str, timeout: int = 20) -> str:
+    req = urllib.request.Request(url, headers=HEADERS)
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return resp.read().decode("utf-8", errors="ignore")
 
 
-def parse_m3u(text):
-    channels, pending = [], None
-    for raw in text.lstrip("\ufeff").splitlines():
-        line = raw.strip()
-        if line.upper().startswith("#EXTINF"):
-            attrs = dict(ATTR.findall(line))
-            # El nombre va tras la primera coma que no está entre comillas.
-            rest = ATTR.sub("", line)
-            pending = {
-                "name": rest.split(",", 1)[1].strip() if "," in rest else "",
-                "group": attrs.get("group-title", ""),
-                "logo": attrs.get("tvg-logo", ""),
+def parse_m3u(content: str, source_url: str) -> list[dict]:
+    channels = []
+    lines = [line.strip() for line in content.splitlines() if line.strip()]
+    current = None
+
+    for line in lines:
+        if line.startswith("#EXTINF"):
+            name = line.split(",")[-1].strip() if "," in line else "Sin nombre"
+            logo_m = re.search(r'tvg-logo="([^"]*)"', line)
+            group_m = re.search(r'group-title="([^"]*)"', line)
+            id_m = re.search(r'tvg-id="([^"]*)"', line)
+            country_m = re.search(r'tvg-country="([^"]*)"', line)
+
+            current = {
+                "name": name,
+                "id": id_m.group(1).strip() if id_m else "",
+                "logo": logo_m.group(1).strip() if logo_m else "",
+                "group": group_m.group(1).strip() if group_m else "General",
+                "country": country_m.group(1).strip() if country_m else "",
+                "source": source_url,
+                "url": "",
             }
-        elif line and not line.startswith("#"):
-            if pending and line.startswith(("http://", "https://")):
-                channels.append({**pending, "name": pending["name"] or "Sin nombre", "url": line})
-            pending = None
+        elif line.startswith(("http://", "https://")) and current is not None:
+            current["url"] = line
+            channels.append(current)
+            current = None
+
     return channels
 
 
-def filter_channels(channels, search=None, group=None, allow_adult=False):
-    result, seen = [], set()
-    for channel in channels:
-        if channel["url"] in seen:
-            continue
-        if not allow_adult and ADULT.search(f"{channel['name']} {channel['group']}"):
-            continue
-        if search and search.casefold() not in channel["name"].casefold():
-            continue
-        if group and group.casefold() not in channel["group"].casefold():
-            continue
-        seen.add(channel["url"])
-        result.append(channel)
-    return result
-
-
-def _host_turn(url):
-    host = urllib.parse.urlparse(url).netloc.lower()
-    with _hosts_lock:
-        return _hosts.setdefault(host, threading.Semaphore(PER_HOST))
-
-
-def is_alive(url, timeout=8, depth=2):
-    """True si el enlace entrega vídeo o una lista de vídeo con contenido."""
-    try:
-        with _host_turn(url):
-            request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-            with urllib.request.urlopen(request, timeout=timeout) as response:
-                content_type = response.headers.get("Content-Type", "").lower()
-                head = response.read(65536)
-                final_url = response.geturl()
-        text = head.decode("utf-8", errors="ignore").lstrip("\ufeff \r\n")
-        if text.startswith("#EXTM3U"):
-            lines = [l.strip() for l in text.splitlines() if l.strip()]
-            entry = next((l for l in lines if not l.startswith("#")), None)
-            if entry is None:
+def check_stream(channel: dict, timeout: int = 6) -> bool:
+    url = channel["url"]
+    for method in ("HEAD", "GET"):
+        try:
+            req = urllib.request.Request(url, headers=HEADERS, method=method)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                if 200 <= resp.status < 400:
+                    return True
+        except Exception:
+            if method == "GET":
                 return False
-            if depth > 0 and any(l.startswith("#EXT-X-STREAM-INF") for l in lines):
-                return is_alive(urllib.parse.urljoin(final_url, entry), timeout, depth - 1)
-            return True
-        if text.startswith("<") or "html" in content_type or "json" in content_type:
-            return False
-        return len(head) > 32
-    except Exception:  # cualquier fallo de red o de enlace cuenta como caído
-        return False
+    return False
 
 
-def validate(channels, workers=64, timeout=8):
-    with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
-        results = pool.map(lambda c: is_alive(c["url"], timeout), channels)
-        return [c for c, ok in zip(channels, results) if ok]
+def write_outputs(channels: list[dict], out_dir: Path) -> None:
+    out_dir.mkdir(parents=True, exist_ok=True)
 
-
-def export(channels, out_dir):
-    out = Path(out_dir)
-    out.mkdir(parents=True, exist_ok=True)
-    lines = ["#EXTM3U"]
-    for c in channels:
-        logo = c["logo"].replace('"', "")
-        group = c["group"].replace('"', "")
-        lines.append(f'#EXTINF:-1 tvg-logo="{logo}" group-title="{group}",{c["name"]}')
-        lines.append(c["url"])
-    (out / "channels.m3u").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    (out / "channels.json").write_text(
-        json.dumps(channels, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    # Guardar JSON
+    json_path = out_dir / "channels.json"
+    json_path.write_text(
+        json.dumps(channels, ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
 
+    # Guardar M3U
+    m3u_lines = ["#EXTM3U"]
+    for ch in channels:
+        attrs = []
+        if ch.get("id"):
+            attrs.append(f'tvg-id="{ch["id"]}"')
+        if ch.get("logo"):
+            attrs.append(f'tvg-logo="{ch["logo"]}"')
+        if ch.get("country"):
+            attrs.append(f'tvg-country="{ch["country"]}"')
+        group = ch.get("group") or "General"
+        attrs.append(f'group-title="{group}"')
+        attr_str = " ".join(attrs)
+        m3u_lines.append(f'#EXTINF:-1 {attr_str},{ch["name"]}')
+        m3u_lines.append(ch["url"])
 
-def build_parser():
-    p = argparse.ArgumentParser(prog="iptv-scraper", description="Compila canales en abierto.")
-    p.add_argument("--source", action="append", default=[], help="enlace o archivo M3U (repetible)")
-    p.add_argument("--country", action="append", default=[], help="código de país, p. ej. es (repetible)")
-    p.add_argument("--search", help="solo canales cuyo nombre contenga este texto")
-    p.add_argument("--group", help="solo canales cuyo grupo contenga este texto")
-    p.add_argument("--no-check", action="store_true", help="no comprobar si emiten")
-    p.add_argument("--allow-adult", action="store_true", help="no quitar los canales para adultos")
-    p.add_argument("--workers", type=int, default=64, help="comprobaciones a la vez")
-    p.add_argument("--timeout", type=float, default=8, help="segundos de espera por canal")
-    p.add_argument("--out", default="output", help="carpeta de salida")
-    return p
+    m3u_path = out_dir / "channels.m3u"
+    m3u_path.write_text("\n".join(m3u_lines) + "\n", encoding="utf-8")
 
 
-def main(argv=None):
-    args = build_parser().parse_args(argv)
-    sources = list(args.source)
-    sources += [COUNTRY_SOURCE.format(code=c.lower()) for c in args.country]
-    sources = sources or DEFAULT_SOURCES
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Compilador global de canales IPTV/TDT")
+    parser.add_argument("--out", default="output", help="Carpeta de salida")
+    parser.add_argument(
+        "--skip-check",
+        action="store_true",
+        help="No comprobar si los enlaces están vivos (más rápido)",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=30,
+        help="Número de comprobaciones simultáneas",
+    )
+    args = parser.parse_args()
 
-    channels = []
-    for source in sources:
+    all_channels = []
+    seen_urls = set()
+
+    for src in DEFAULT_SOURCES:
+        print(f"Descargando: {src}")
         try:
-            found = parse_m3u(read_source(source))
-        except Exception as error:  # una lista caída no detiene las demás
-            print(f"No se pudo leer {source}: {error}", file=sys.stderr)
-            continue
-        print(f"{len(found):6d}  {source}")
-        channels += found
+            text = fetch_text(src)
+            parsed = parse_m3u(text, src)
+            added = 0
+            for ch in parsed:
+                if ch["url"] not in seen_urls:
+                    seen_urls.add(ch["url"])
+                    all_channels.append(ch)
+                    added += 1
+            print(f"  -> {added} canales únicos añadidos")
+        except Exception as e:
+            print(f"  -> Error al leer {src}: {e}", file=sys.stderr)
 
-    channels = filter_channels(channels, args.search, args.group, args.allow_adult)
-    print(f"Tras filtrar: {len(channels)}")
-    if not args.no_check:
-        channels = validate(channels, args.workers, args.timeout)
-        print(f"Funcionan: {len(channels)}")
-    if not channels:
-        print("Sin canales: se conserva la lista anterior.", file=sys.stderr)
-        return 1
-    export(channels, args.out)
-    print(f"Guardado en {args.out}/channels.m3u y channels.json")
+    print(f"Total antes de comprobar: {len(all_channels)}")
+
+    if args.skip_check:
+        valid_channels = all_channels
+    else:
+        valid_channels = []
+        with ThreadPoolExecutor(max_workers=args.workers) as executor:
+            futures = {
+                executor.submit(check_stream, ch): ch for ch in all_channels
+            }
+            for future in as_completed(futures):
+                ch = futures[future]
+                try:
+                    if future.result():
+                        valid_channels.append(ch)
+                except Exception:
+                    pass
+        print(f"Total canales activos verificados: {len(valid_channels)}")
+
+    # Ordenar por grupo/país y nombre
+    valid_channels.sort(key=lambda c: (c.get("group", "").lower(), c.get("name", "").lower()))
+
+    out_dir = Path(args.out)
+    write_outputs(valid_channels, out_dir)
+    print(f"Guardado en: {out_dir}/channels.m3u y {out_dir}/channels.json")
     return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
